@@ -35,4 +35,4 @@ Register at /Account/Register as Seller, Buyer or both. Sellers upload photos on
 
 ## Language and sample data
 Switch English/Arabic from the top bar. Translations are in `src/MazadJo.Web/Tr.cs`. Delete `mazadjo.db` to load the Amman sample listings.
->>>>>>> 40e937c (initial commit)
+
