@@ -1,6 +1,4 @@
-<<<<<<< HEAD
-# MazadJo
-=======
+
 # MazadJo
 
 Live real estate auctions: ASP.NET Core MVC (.NET 10), EF Core SQLite, Identity, SignalR.
