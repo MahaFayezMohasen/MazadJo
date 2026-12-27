@@ -1,0 +1,5 @@
+body { background: #f6f8fa; color: #172b3a; }
+.btn-primary { --bs-btn-bg: #14624f; --bs-btn-border-color: #14624f; --bs-btn-hover-bg: #0e4a3b; --bs-btn-hover-border-color: #0e4a3b; --bs-btn-active-bg: #0e4a3b; }
+.cover { height: 170px; background: linear-gradient(160deg, #cfe3ee 55%, #7fa792 55%); border-radius: .375rem .375rem 0 0; }
+.cover-lg { height: 280px; border-radius: .75rem; }
+.price { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }

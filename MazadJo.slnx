@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/MazadJo.Domain/MazadJo.Domain.csproj" />
+  <Project Path="src/MazadJo.Application/MazadJo.Application.csproj" />
+  <Project Path="src/MazadJo.Infrastructure/MazadJo.Infrastructure.csproj" />
+  <Project Path="src/MazadJo.Web/MazadJo.Web.csproj" />
+  <Project Path="tests/MazadJo.Domain.Tests/MazadJo.Domain.Tests.csproj" />
+</Solution>

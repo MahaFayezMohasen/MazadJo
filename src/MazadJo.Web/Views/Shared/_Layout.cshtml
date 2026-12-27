@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="@(Tr.IsArabic ? "ar" : "en")" dir="@(Tr.IsArabic ? "rtl" : "ltr")">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MazadJo</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/@(Tr.IsArabic ? "bootstrap.rtl.min.css" : "bootstrap.min.css")" rel="stylesheet">
+  <link href="~/site.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar bg-white border-bottom mb-4"><div class="container">
+    <a class="navbar-brand fw-bold me-auto" href="/">MazadJo</a>
+    <a class="nav-link me-3" href="/Language/Set?culture=@(Tr.IsArabic ? "en" : "ar")&returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)">@(Tr.IsArabic ? "English" : "العربية")</a>
+    @if (User.IsInRole("Buyer")) { <a class="nav-link me-3" href="/Buyer">@Tr.T("My dashboard")</a> }
+    @if (User.IsInRole("Admin") || User.IsInRole("Seller")) { <a class="nav-link me-3" href="/Manage">@Tr.T("Manage listings")</a> }
+    @if (User.Identity!.IsAuthenticated)
+    {
+      <form asp-controller="Account" asp-action="Logout" method="post">
+        <span class="me-2 small">@(User.FindFirst("FullName")?.Value ?? User.Identity.Name)</span><button class="btn btn-sm btn-outline-secondary">@Tr.T("Sign out")</button>
+      </form>
+    }
+    else { <span><a class="btn btn-sm btn-link" href="/Account/Register">@Tr.T("Register")</a><a class="btn btn-sm btn-primary" href="/Account/Login">@Tr.T("Sign in")</a></span> }
+  </div></nav>
+  <main class="container pb-5">@RenderBody()</main>
+  <script>
+    setInterval(tick, 1000); tick();
+    function remaining(label, s) {
+      const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, sec = s % 60;
+      if (!@(Tr.IsArabic ? "true" : "false")) return `${label} ${d}d ${h}h ${m}m ${sec}s`;
+      // Arabic: the browser picks the right plural for days, and the clock is isolated so it stays left-to-right.
+      const days = d ? new Intl.NumberFormat('ar-u-nu-latn', { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(d) + ' و ' : '';
+      const clock = [h, m, sec].map(n => String(n).padStart(2, '0')).join(':');
+      return `${label} ${days}\u2066${clock}\u2069`;
+    }
+    function tick() {
+      document.querySelectorAll('[data-until]').forEach(el => {
+        const s = Math.floor((new Date(el.dataset.until) - Date.now()) / 1000);
+        el.textContent = s <= 0 ? @Json.Serialize(Tr.T("Time is up. Refresh for status."))
+          : remaining(el.dataset.label, s);
+      });
+    }
+  </script>
+  @await RenderSectionAsync("Scripts", false)
+</body>
+</html>

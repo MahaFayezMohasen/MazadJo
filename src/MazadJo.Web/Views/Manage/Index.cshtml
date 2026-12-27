@@ -1,0 +1,28 @@
+@model PortalVm
+<div class="d-flex justify-content-between mb-3"><h1 class="h3">@Tr.T("Listings")</h1><a class="btn btn-primary" href="/Manage/Edit">@Tr.T("New listing")</a></div>
+<div class="text-danger">@TempData["Error"]</div>
+<div class="row g-3 mb-4">
+  @foreach (var (label, value) in new[] { ("Live auctions", Model.Live.ToString()), ("Total bid volume", "$" + Model.Volume.ToString("N0")), ("Active bidders", Model.Bidders.ToString()), ("Conversion rate", Model.Conversion.ToString("P0")) })
+  {
+    <div class="col-6 col-lg-3"><div class="card card-body"><small class="text-secondary">@Tr.T(label)</small><div class="price">@value</div></div></div>
+  }
+</div>
+<div class="card card-body mb-4"><h2 class="h6">@Tr.T("Bids per day, last 14 days (UTC)")</h2><div style="height:240px"><canvas id="chart"></canvas></div></div>
+<div class="table-responsive"><table class="table bg-white align-middle"><tbody>
+  @foreach (var a in Model.Auctions)
+  {
+    <tr><td><a href="/Auctions/Details/@a.Id">@Tr.T(a.Property.Title)</a></td><td>@Tr.T(a.Status.ToString())</td><td>@Tr.T("Reserve") $@a.ReservePrice.ToString("N0")</td>
+    <td class="d-flex gap-2">
+      @if (a.CanEdit) { <a class="btn btn-sm btn-outline-secondary" href="/Manage/Edit/@a.Id">@Tr.T("Edit")</a> }
+      @if (a.Status == AuctionStatus.Draft && User.IsInRole("Admin")) { <form asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="btn btn-sm btn-primary">@Tr.T("Approve")</button></form> }
+    </td></tr>
+  }
+</tbody></table></div>
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+  new Chart(document.getElementById('chart'), { type: 'bar',
+    data: { labels: @Json.Serialize(Model.Days), datasets: [{ label: @Json.Serialize(Tr.T("Bids")), data: @Json.Serialize(Model.Counts), backgroundColor: '#14624f' }] },
+    options: { maintainAspectRatio: false, scales: { y: { ticks: { precision: 0 } } } } });
+</script>
+}

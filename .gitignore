@@ -1,0 +1,4 @@
+bin/
+obj/
+*.db*
+src/MazadJo.Web/wwwroot/uploads/

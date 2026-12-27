@@ -1,0 +1,111 @@
+@model Auction
+@{
+  var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+  var alias = userId is null ? "" : BidService.Alias(userId);
+  var hasBid = Model.Bids.Any(x => x.BidderId == userId);
+  var winning = Model.HighestBidderId == userId;
+  var p = Model.Property;
+  var contacts = ViewData["Contacts"] as Dictionary<string, Contact>;
+}
+<div class="mb-4">@if (p.ImageUrl != "") { <img class="cover cover-lg w-100 object-fit-cover" src="@p.ImageUrl" alt=""> } else { <div class="cover cover-lg"></div> }</div>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  @foreach (var url in p.Photos.Skip(1))
+  {
+    <a href="@url" target="_blank"><img src="@url" alt="Property photo" class="rounded object-fit-cover" width="120" height="85"></a>
+  }
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h1 class="h3 fw-bold">@Tr.T(p.Title)</h1>
+    <p class="text-secondary">@p.Address, @Tr.T(p.City)</p>
+    <p>@Tr.T(p.Description)</p>
+    <div class="row row-cols-2 row-cols-md-4 g-2 mb-4">
+      @foreach (var (label, value) in new[] { ("Type", p.PropertyType.ToString()), ("Bedrooms", p.Bedrooms.ToString()), ("Bathrooms", p.Bathrooms.ToString()), ("Sq ft", p.AreaSqFt.ToString("N0")) })
+      {
+        <div class="col"><div class="border rounded bg-white p-2"><small class="text-secondary">@Tr.T(label)</small><div class="fw-semibold">@Tr.T(value)</div></div></div>
+      }
+    </div>
+    <h2 class="h5">@Tr.T("Bid history")</h2>
+    <div class="table-responsive"><table class="table bg-white"><thead><tr><th>@Tr.T("Bidder")</th>@if (contacts is not null) { <th>@Tr.T("Name")</th><th>@Tr.T("Email")</th><th>@Tr.T("Phone")</th> }<th>@Tr.T("Amount")</th><th>@Tr.T("Time")</th></tr></thead>
+      <tbody id="history">
+        @foreach (var b in Model.Bids.OrderByDescending(x => x.Amount))
+        {
+          <tr><td>@BidService.Alias(b.BidderId).Replace("Bidder", Tr.T("Bidder"))</td>
+          @if (contacts is not null)
+          {
+            var c = contacts.GetValueOrDefault(b.BidderId);
+            <td>@c?.Name</td><td><a href="mailto:@c?.Email">@c?.Email</a></td><td dir="ltr">@c?.Phone</td>
+          }<td>$@b.Amount.ToString("N0")</td><td><time datetime="@b.PlacedAt.ToString("O")">@b.PlacedAt.ToString("g") UTC</time></td></tr>
+        }
+      </tbody>
+    </table></div>
+  </div>
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <span class="badge text-bg-light border">@Tr.T(Model.Status.ToString())</span>
+    <span id="standing" class="badge @(winning ? "text-bg-success" : "text-bg-warning") @(hasBid ? "" : "d-none")">@Tr.T(winning ? "Winning" : "Outbid")</span>
+    <div class="price" id="price">$@((Model.CurrentHighestBid ?? Model.StartingPrice).ToString("N0"))</div>
+    <div>@Tr.T("Bids:") <span id="count">@Model.Bids.Count</span></div>
+    @if (User.IsInRole("Buyer"))
+    {
+      <form asp-controller="Buyer" asp-action="Watch" asp-route-id="@Model.Id" method="post" class="my-2">
+        <button class="btn btn-sm btn-outline-secondary">@((bool)ViewData["Watching"]! ? Tr.T("Remove from watchlist") : Tr.T("Add to watchlist"))</button>
+      </form>
+    }
+    @if (Model.Status == AuctionStatus.Live)
+    {
+      <div id="timer" class="fw-semibold my-2" data-label="@Tr.T("Ends in")" data-until="@Model.EndTime.ToString("O")"></div>
+      @if (User.IsInRole("Buyer"))
+      {
+        <form id="bidForm" asp-action="Bid" asp-route-id="@Model.Id" method="post">
+          <input class="form-control mb-2" type="number" name="amount" id="amount" aria-label="@Tr.T("Your bid")" value="@Model.MinimumNextBid.ToString("0")" required>
+          <div class="btn-group w-100 mb-2">
+            @foreach (var n in new[] { 0, 1, 3 })
+            {
+              <button type="button" class="btn btn-outline-secondary" data-add="@((n * Model.MinBidIncrement).ToString("0"))">@(n == 0 ? Tr.T("Minimum") : $"+${n * Model.MinBidIncrement:N0}")</button>
+            }
+          </div>
+          <p class="small text-secondary">@Tr.T("The seller and admins can see your name, email and phone when you bid.")</p>
+          <button class="btn btn-primary w-100">@Tr.T("Place bid")</button>
+          <div id="message" class="small mt-2" role="status"></div>
+        </form>
+      }
+      else { <p>@Tr.T("Sign in with a buyer account to bid.")</p> }
+    }
+  </div></div></div>
+</div>
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+<script>
+  const text = @Json.Serialize(new[] { "Winning", "Outbid", "Bid placed.", "Bid failed. Refresh and try again.", "Bidder" }.Select(Tr.T));
+  const id = @Model.Id, me = '@alias', $ = x => document.getElementById(x);
+  let next = @Model.MinimumNextBid.ToString("0"), mine = @(hasBid ? "true" : "false");
+  const money = n => '$' + n.toLocaleString('en-US');
+  const hub = new signalR.HubConnectionBuilder().withUrl('/bidHub').withAutomaticReconnect().build();
+  hub.on('bidPlaced', u => {
+    if (@(contacts is null ? "false" : "true")) return location.reload();
+    next = u.nextMinimum;
+    $('price').textContent = money(u.amount);
+    $('count').textContent = u.bidCount;
+    if ($('timer')) $('timer').dataset.until = u.endTime;
+    if ($('amount')) $('amount').value = next;
+    const row = $('history').insertRow(0);
+    [u.alias.replace('Bidder', text[4]), money(u.amount), new Date(u.placedAt).toLocaleString()].forEach(v => row.insertCell().textContent = v);
+    mine ||= u.alias === me;
+    if (mine) {
+      const won = u.alias === me;
+      $('standing').textContent = won ? text[0] : text[1];
+      $('standing').className = 'badge ' + (won ? 'text-bg-success' : 'text-bg-warning');
+    }
+  });
+  // Reload after a dropped connection so no bid is missed.
+  hub.onreconnected(() => location.reload());
+  hub.start().then(() => hub.invoke('Join', id));
+  document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => $('amount').value = next + Number(b.dataset.add));
+  $('bidForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = await fetch(e.target.action, { method: 'POST', body: new FormData(e.target) });
+    const body = await r.json().catch(() => ({}));
+    $('message').textContent = r.ok ? text[2] : body.error ?? text[3];
+  });
+</script>
+}

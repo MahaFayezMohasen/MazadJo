@@ -1,0 +1,18 @@
+@model ListingForm
+<h1 class="h3">@Tr.T("Listing details")</h1>
+<form method="post" enctype="multipart/form-data" class="card card-body">
+  <div asp-validation-summary="All" class="text-danger"></div>
+  <div class="row g-3">
+    @foreach (var f in new[] { "Title", "Description", "Address", "City", "Bedrooms", "Bathrooms", "AreaSqFt", "StartingPrice", "ReservePrice", "MinBidIncrement" })
+    {
+      <div class="col-md-6"><label class="form-label" for="@f">@Tr.T(f)</label><input class="form-control" id="@f" name="@f" value="@typeof(ListingForm).GetProperty(f)!.GetValue(Model)"></div>
+    }
+    <div class="col-md-6"><label class="form-label" asp-for="PropertyType">@Tr.T("PropertyType")</label><select class="form-select" asp-for="PropertyType" asp-items="Enum.GetNames<PropertyType>().Select(n => new SelectListItem(Tr.T(n), n))"></select></div>
+    <div class="col-md-6"><label class="form-label">@Tr.T("Start (UTC)")<input class="form-control" type="datetime-local" name="StartTime" value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")"></label></div>
+    <div class="col-md-6"><label class="form-label">@Tr.T("End (UTC)")<input class="form-control" type="datetime-local" name="EndTime" value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")"></label></div>
+  </div>
+  <label class="form-label mt-3" for="photos">@Tr.T("Property photos")</label>
+  <input class="form-control" type="file" id="photos" name="photos" accept=".jpg,.jpeg,.png,.webp" multiple>
+  <div class="form-text">@Tr.T("Up to 8 photos, 5 MB each. The first is the cover. New uploads replace the current photos.")</div>
+  <button class="btn btn-primary mt-3">@Tr.T("Save and publish")</button>
+</form>

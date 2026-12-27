@@ -1,0 +1,14 @@
+@model RegisterForm
+<form asp-action="Register" method="post" class="card card-body mx-auto" style="max-width:420px">
+  <h1 class="h4">@Tr.T("Create account")</h1>
+  <div asp-validation-summary="All" class="text-danger"></div>
+  <label asp-for="FullName">@Tr.T("Full name")</label><input asp-for="FullName" class="form-control mb-2" autocomplete="name">
+  <label asp-for="Email">@Tr.T("Email")</label><input asp-for="Email" class="form-control mb-2" autocomplete="email">
+  <label asp-for="Phone">@Tr.T("Phone")</label><input asp-for="Phone" type="tel" class="form-control mb-2" autocomplete="tel">
+  <label asp-for="Password">@Tr.T("Password")</label><input asp-for="Password" class="form-control" autocomplete="new-password">
+  <div class="form-text mb-2">@Tr.T("At least 6 characters, with upper and lower case letters, a number and a symbol.")</div>
+  <label asp-for="ConfirmPassword">@Tr.T("Confirm password")</label><input asp-for="ConfirmPassword" class="form-control mb-3" autocomplete="new-password">
+  <div class="form-check"><input asp-for="Seller" class="form-check-input"><label asp-for="Seller" class="form-check-label">@Tr.T("Seller")</label></div>
+  <div class="form-check mb-3"><input asp-for="Buyer" class="form-check-input"><label asp-for="Buyer" class="form-check-label">@Tr.T("Buyer")</label></div>
+  <button class="btn btn-primary">@Tr.T("Create account")</button>
+</form>

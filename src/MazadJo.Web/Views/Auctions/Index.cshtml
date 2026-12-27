@@ -1,0 +1,57 @@
+@model List<Auction>
+@{
+  var query = Context.Request.Query;
+  string Current(string key) => query[key].ToString();
+  // Each chip keeps the other filters and toggles its own.
+  string Link(string key, string value)
+  {
+    var values = query.ToDictionary(x => x.Key, x => (string?)x.Value.ToString());
+    if (string.Equals(Current(key), value, StringComparison.OrdinalIgnoreCase)) { values.Remove(key); }
+    else { values[key] = value; }
+    return "/" + QueryString.Create(values);
+  }
+  var groups = new List<(string Key, string Value, string Label)> { ("filter", "live", "Live now"), ("filter", "soon", "Ending soon"), ("filter", "upcoming", "Upcoming") };
+  groups.AddRange(Enum.GetNames<PropertyType>().Select(t => ("type", t, t)));
+  groups.AddRange(((List<string>)ViewData["Cities"]!).Select(c => ("city", c, c)));
+}
+<h1 class="h2 fw-bold">@Tr.T("Bid on property, live")</h1>
+<form class="row g-2 my-3" method="get" action="/">
+  <div class="col-9 col-md-10"><input class="form-control form-control-lg" name="q" value="@Current("q")" placeholder="@Tr.T("Search city, address or title")"></div>
+  <div class="col-3 col-md-2"><button class="btn btn-primary btn-lg w-100">@Tr.T("Search")</button></div>
+  @foreach (var key in new[] { "filter", "type", "city" })
+  {
+    if (Current(key) != "") { <input type="hidden" name="@key" value="@Current(key)"> }
+  }
+</form>
+@foreach (var group in groups.GroupBy(g => g.Key))
+{
+  <div class="d-flex gap-2 flex-wrap mb-2">
+    @foreach (var chip in group)
+    {
+      var on = string.Equals(Current(chip.Key), chip.Value, StringComparison.OrdinalIgnoreCase);
+      <a class="btn btn-sm rounded-pill @(on ? "btn-primary" : "btn-outline-secondary")" href="@Link(chip.Key, chip.Value)">@Tr.T(chip.Label)</a>
+    }
+  </div>
+}
+<p class="small text-secondary mt-3">@Tr.T("Auctions shown:") @Model.Count. <a href="/">@Tr.T("Clear filters")</a></p>
+<div class="row g-4">
+  @foreach (var a in Model)
+  {
+    <div class="col-md-6 col-lg-4"><div class="card h-100">
+      @if (a.Property.ImageUrl != "") { <img class="cover w-100 object-fit-cover" src="@a.Property.ImageUrl" alt=""> } else { <div class="cover"></div> }
+      <div class="card-body">
+        <span class="badge text-bg-light border">@Tr.T(a.Status.ToString())</span>
+        <h2 class="h5 mt-2"><a class="stretched-link text-reset text-decoration-none" href="/Auctions/Details/@a.Id">@Tr.T(a.Property.Title)</a></h2>
+        <div class="text-secondary">@Tr.T(a.Property.City)</div>
+        <div class="price">$@((a.CurrentHighestBid ?? a.StartingPrice).ToString("N0"))</div>
+        <div class="small">@Tr.T("Bids:") @a.Bids.Count</div>
+        @if (a.Status is AuctionStatus.Live or AuctionStatus.Upcoming)
+        {
+          var live = a.Status == AuctionStatus.Live;
+          <div class="small fw-semibold" data-label="@Tr.T(live ? "Ends in" : "Starts in")" data-until="@((live ? a.EndTime : a.StartTime).ToString("O"))"></div>
+        }
+      </div>
+    </div></div>
+  }
+  @if (Model.Count == 0) { <p>@Tr.T("No auctions match. Clear the search to see all listings.")</p> }
+</div>

@@ -1,0 +1,14 @@
+@model DashboardVm
+@{ var me = User.FindFirstValue(ClaimTypes.NameIdentifier); }
+@foreach (var (title, list) in new[] { ("Active bids", Model.Active), ("Watchlist", Model.Watched), ("Won auctions", Model.Won) })
+{
+  <h2 class="h5 mt-4">@Tr.T(title)</h2>
+  if (list.Count == 0) { <p class="text-secondary">@Tr.T("Nothing here yet.") <a href="/">@Tr.T("Browse auctions")</a></p> continue; }
+  <table class="table bg-white"><tbody>
+    @foreach (var a in list)
+    {
+      <tr><td><a href="/Auctions/Details/@a.Id">@Tr.T(a.Property.Title)</a></td><td>$@((a.CurrentHighestBid ?? a.StartingPrice).ToString("N0"))</td><td>@Tr.T(a.Status.ToString())</td>
+      <td>@if (a.Bids.Any(b => b.BidderId == me)) { var lead = a.HighestBidderId == me; <span class="badge @(lead ? "text-bg-success" : "text-bg-warning")">@Tr.T(a.Status == AuctionStatus.Live ? (lead ? "Winning" : "Outbid") : (lead ? "Top bid" : "Outbid"))</span> }</td></tr>
+    }
+  </tbody></table>
+}
